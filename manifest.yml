@@ -1,0 +1,23 @@
+# Slack App Manifest — 클릭 설정 대체.
+# api.slack.com/apps → Create New App → "From an app manifest" → 워크스페이스 선택 → 이 YAML 붙여넣기.
+# 스코프·이벤트·Socket Mode·봇유저가 한 번에 구성됨.
+display_information:
+  name: PoC
+  description: 멀티플레이어 AI 어시스턴트 PoC
+features:
+  bot_user:
+    display_name: PoC
+    always_online: true
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read
+      - chat:write
+      - channels:history
+      - groups:history
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+  socket_mode_enabled: true
+  org_deploy_enabled: false
