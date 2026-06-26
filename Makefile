@@ -1,17 +1,19 @@
-.PHONY: setup run clean
+.PHONY: setup backend frontend test clean
 
 setup:
-	python3 -m venv .venv
-	.venv/bin/pip install -q -r requirements.txt
-	@test -f .env || cp .env.example .env
+	uv sync --extra test
+	cd frontend && pnpm install
 	@echo ""
-	@echo "✅ setup 완료."
-	@echo "   1) .env 채우기 (SLACK_BOT_TOKEN, SLACK_APP_TOKEN, LLM_API_KEY, LLM_BASE_URL, GITHUB_ORG)"
-	@echo "   2) gh auth login (안 했으면)"
-	@echo "   3) make run"
+	@echo "✅ setup 완료. 'make backend' + 'make frontend'(별도 터미널) → localhost:3000"
 
-run:
-	.venv/bin/python app.py
+backend:
+	./run-backend.sh
+
+frontend:
+	cd frontend && pnpm dev
+
+test:
+	uv run pytest
 
 clean:
-	rm -rf .venv __pycache__
+	rm -rf .venv __pycache__ *.egg-info
