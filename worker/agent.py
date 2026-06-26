@@ -6,7 +6,11 @@ import os
 from openai import OpenAI
 
 from .config import LLM_API_KEY, LLM_BASE_URL, MODEL
-from .tools import TOOL_SCHEMAS, dispatch_tool
+from .registry import ToolRegistry
+from .tools import register_builtins
+
+registry = ToolRegistry()
+register_builtins(registry)
 
 # 타임아웃 — reasoning 모델 지연·엔드포인트 행 시 워커 블로킹 방지
 LLM_TIMEOUT = 120.0
@@ -28,12 +32,13 @@ def run_agent(conversation):
     """conversation: [{role, content}, ...] (system 제외). 반환: (답변텍스트, 누적비용USD)."""
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, *conversation]
     total_cost = 0.0
+    tool_schemas = registry.schemas()  # 요청 시점 빌드
 
     for _ in range(MAX_ITERS):
         resp = client.chat.completions.create(
             model=MODEL,
             messages=messages,
-            tools=TOOL_SCHEMAS,
+            tools=tool_schemas,
             tool_choice="auto",
         )
         usage = getattr(resp, "usage", None)
@@ -63,7 +68,7 @@ def run_agent(conversation):
                 args = json.loads(call.function.arguments or "{}")
             except json.JSONDecodeError:
                 args = {}
-            result = dispatch_tool(call.function.name, args)
+            result = registry.dispatch(call.function.name, args)
             messages.append({
                 "role": "tool",
                 "tool_call_id": call.id,
