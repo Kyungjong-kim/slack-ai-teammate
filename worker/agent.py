@@ -1,20 +1,25 @@
 """GLM-5.2 에이전트 루프 — OpenAI 호환 API + function calling."""
 
 import json
+import os
 
 from openai import OpenAI
 
-from config import LLM_API_KEY, LLM_BASE_URL, MODEL
-from tools import TOOL_SCHEMAS, dispatch_tool
+from .config import LLM_API_KEY, LLM_BASE_URL, MODEL
+from .tools import TOOL_SCHEMAS, dispatch_tool
 
-client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
+# 타임아웃 — reasoning 모델 지연·엔드포인트 행 시 워커 블로킹 방지
+LLM_TIMEOUT = 120.0
+client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL, timeout=LLM_TIMEOUT)
 
-SYSTEM_PROMPT = (
+DEFAULT_SYSTEM_PROMPT = (
     "너는 Slack 채널의 팀원처럼 동작하는 AI 어시스턴트다. "
     "연결된 GitHub org의 코드·이슈를 도구로 조회해 사실 기반으로 답한다. "
     "추측하지 말고, 모르면 도구로 확인하거나 모른다고 말한다. "
     "답변은 간결한 한국어. 코드·식별자는 원형 보존."
 )
+# 위저드 페르소나 주입(env) — 없으면 기본값
+SYSTEM_PROMPT = os.getenv("SYSTEM_PROMPT", "").strip() or DEFAULT_SYSTEM_PROMPT
 
 MAX_ITERS = 8  # 도구 호출 무한루프 방지
 

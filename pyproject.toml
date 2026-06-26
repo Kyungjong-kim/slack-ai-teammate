@@ -1,0 +1,29 @@
+[project]
+name = "claude-tag-poc"
+version = "0.1.0"
+description = "웹 위저드 기반 Slack 에이전트 봇 — claude-tag-poc 제품화"
+requires-python = ">=3.12"
+dependencies = [
+    "slack-bolt>=1.18",
+    "openai>=1.40",
+    "python-dotenv>=1.0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "cryptography>=43",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8",
+    "httpx>=0.27",
+]
+
+[tool.setuptools]
+packages = ["worker", "backend"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
