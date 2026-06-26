@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+/* ui-kit 토큰(:root token vars + color vars) + 컴파일된 typography 유틸 */
+@import "ui-kit/styles";
+
+/* ui-kit 컴파일 컴포넌트(dist)의 유틸 클래스(flex·gap-group-xl·h-size-control-sm 등) 생성 */
+@source "../node_modules/ui-kit/dist";
+
+/* ui-kit @theme 브리지 — dist는 토큰만 제공하므로 소비자가 tailwind theme 네임스페이스에 매핑.
+   (ui-kit src/styles/index.css의 @theme inline과 동일. dist는 files:['dist']로 src 미노출.) */
+@theme inline {
+  /* colors — semantic */
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-tertiary: var(--color-text-tertiary);
+  --color-text-disabled: var(--color-text-disabled);
+  --color-text-inverse: var(--color-text-inverse);
+  --color-text-brand-default: var(--color-text-brand-default);
+  --color-bg-primary: var(--color-bg-primary);
+  --color-bg-secondary: var(--color-bg-secondary);
+  --color-bg-brand-default: var(--color-bg-brand-default);
+  --color-border-default: var(--color-border-default);
+  --color-border-strong: var(--color-border-strong);
+  --color-border-brand-default: var(--color-border-brand-default);
+
+  /* radius */
+  --radius-xxs: var(--token-radius-xxs);
+  --radius-xs: var(--token-radius-xs);
+  --radius-sm: var(--token-radius-sm);
+  --radius-md: var(--token-radius-md);
+  --radius-lg: var(--token-radius-lg);
+  --radius-xl: var(--token-radius-xl);
+  --radius-full: var(--token-radius-full);
+
+  /* spacing — inline/stack/group */
+  --spacing-inline-xs: var(--token-spacing-inline-xs);
+  --spacing-inline-sm: var(--token-spacing-inline-sm);
+  --spacing-inline-md: var(--token-spacing-inline-md);
+  --spacing-inline-lg: var(--token-spacing-inline-lg);
+  --spacing-inline-xl: var(--token-spacing-inline-xl);
+  --spacing-inline-xxl: var(--token-spacing-inline-xxl);
+  --spacing-inline-xxxl: var(--token-spacing-inline-xxxl);
+  --spacing-stack-xxs: var(--token-spacing-stack-xxs);
+  --spacing-stack-xs: var(--token-spacing-stack-xs);
+  --spacing-stack-sm: var(--token-spacing-stack-sm);
+  --spacing-stack-md: var(--token-spacing-stack-md);
+  --spacing-stack-lg: var(--token-spacing-stack-lg);
+  --spacing-stack-xl: var(--token-spacing-stack-xl);
+  --spacing-stack-xxl: var(--token-spacing-stack-xxl);
+  --spacing-group-xxs: var(--token-spacing-group-xxs);
+  --spacing-group-xs: var(--token-spacing-group-xs);
+  --spacing-group-sm: var(--token-spacing-group-sm);
+  --spacing-group-md: var(--token-spacing-group-md);
+  --spacing-group-lg: var(--token-spacing-group-lg);
+  --spacing-group-xl: var(--token-spacing-group-xl);
+
+  /* sizing — control/icon/field (spacing 네임스페이스 → h-/w- 매핑) */
+  --spacing-size-control-xxxs: var(--token-size-control-xxxs);
+  --spacing-size-control-xxs: var(--token-size-control-xxs);
+  --spacing-size-control-xs: var(--token-size-control-xs);
+  --spacing-size-control-sm: var(--token-size-control-sm);
+  --spacing-size-control-md: var(--token-size-control-md);
+  --spacing-size-control-lg: var(--token-size-control-lg);
+  --spacing-size-control-xl: var(--token-size-control-xl);
+  --spacing-size-control-xxl: var(--token-size-control-xxl);
+  --spacing-size-icon-xxs: var(--token-size-icon-xxs);
+  --spacing-size-icon-xs: var(--token-size-icon-xs);
+  --spacing-size-icon-sm: var(--token-size-icon-sm);
+  --spacing-size-icon-md: var(--token-size-icon-md);
+  --spacing-size-icon-lg: var(--token-size-icon-lg);
+  --spacing-size-icon-xl: var(--token-size-icon-xl);
+  --spacing-size-field-sm: var(--token-size-field-sm);
+  --spacing-size-field-md: var(--token-size-field-md);
+  --spacing-size-field-lg: var(--token-size-field-lg);
+
+  /* shadow */
+  --shadow-default-sm: var(--token-shadow-default-sm);
+  --shadow-default-md: var(--token-shadow-default-md);
+  --shadow-default-lg: var(--token-shadow-default-lg);
+  --shadow-default-xl: var(--token-shadow-default-xl);
+}
+
+html,
+body {
+  max-width: 100vw;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
