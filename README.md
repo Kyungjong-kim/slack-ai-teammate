@@ -1,83 +1,77 @@
 # slack-ai-teammate
 
-Slack에서 `@봇`을 호출하면 팀원처럼 응답하는 멀티플레이어 AI 에이전트 PoC.
-두뇌 = **아무 OpenAI 호환 LLM 엔드포인트**(vLLM/Ollama/사설 게이트웨이 등), 도구 = GitHub 읽기 전용.
+Slack에서 `@봇`을 호출하면 팀원처럼 응답하는 멀티플레이어 AI 에이전트.
+**웹 위저드**에서 토큰을 입력·검증하면 봇이 라이브로 기동됩니다.
+두뇌 = 아무 **OpenAI 호환 LLM 엔드포인트**(vLLM/Ollama/사설 게이트웨이 등), 도구 = GitHub 읽기 전용.
 
-> 로컬 Socket Mode 실행 + 읽기 전용 도구. 외부 인프라 흔적 없이 노트북에서 동작.
-> 데모는 **개인 무료 Slack 워크스페이스**에서.
+> 로컬 단일 머신 전용. Socket Mode(공인 URL 불필요) + 읽기 전용 도구.
 
-## 동작 개요
+## 구조
 
 ```
-Slack @봇 멘션 (스레드)
-   → app.py (Socket Mode)
-   → 스레드 전체를 대화 맥락으로 (멀티플레이어)
-   → agent.py: LLM + function calling 루프
-   → tools.py: gh CLI 코드/이슈 조회
-   → 스레드에 응답 (cost 표기)
+frontend/  Next.js 위저드 (ui-kit 디자인시스템)
+   │  fetch
+backend/   FastAPI — 검증 API + 봇 lifecycle
+   │  subprocess (env 주입)
+worker/    Slack Socket Mode 봇 (LLM function-calling)
 ```
 
-스레드 자체가 세션 — 누가 이어서 질문해도 맥락 유지.
+- **frontend** — 6스텝 위저드: Slack앱 생성 → 토큰 → LLM 엔드포인트 → GitHub → 페르소나 → 리뷰·생성. 스텝별 검증 게이트.
+- **backend** — `verify/*`(토큰 검증, 타임아웃·마스킹) · `/bot`(생성=Fernet 저장+spawn) · 상태 폴링 · 중지/재기동. 단일 봇 슬롯, 상태머신(stopped/spawning/running/crashed).
+- **worker** — 스레드 전체를 맥락으로 쓰는 멀티플레이어 봇. `gh` CLI로 코드·이슈 조회. 응답에 cost 표기.
 
-## 원스탑 설치
+봇 config는 Fernet 암호화 저장(키 분리, 레포 밖 `~/.claude-tag-poc/`). 토큰은 API 응답·로그에 노출되지 않습니다.
 
-### 1. 코드 셋업 (1 커맨드)
+## 실행
+
+전제: `uv`, `pnpm`, `gh` CLI 설치. 로컬 전용(127.0.0.1).
 
 ```bash
-make setup          # venv + 의존성 + .env 생성
-gh auth login       # 코드/이슈 도구용 (이미 했으면 생략)
+# 1) 백엔드
+uv sync --extra test
+./run-backend.sh                 # 127.0.0.1:8000
+
+# 2) 프론트엔드 (별도 터미널)
+cd frontend && pnpm install && pnpm dev   # localhost:3000
 ```
 
-### 2. Slack 앱 생성 — Manifest 1회 붙여넣기
+브라우저에서 `localhost:3000` → 위저드를 따라 진행.
 
-클릭 설정 대신 [manifest.yml](manifest.yml) 사용:
+### 위저드가 받는 값
 
-1. https://api.slack.com/apps → **Create New App** → **From an app manifest**
-2. 개인(테스트) 워크스페이스 선택
-3. `manifest.yml` 내용 붙여넣기 → Create
-   → 스코프·`app_mention` 이벤트·Socket Mode·봇유저 전부 자동 구성
-
-### 3. `.env` 채우기 (수동 — 비밀값)
-
-| 값 | 위치 | env |
+| 스텝 | 값 | 발급 위치 |
 |---|---|---|
-| `xapp-...` | **Basic Information** → App-Level Tokens → Generate (scope `connections:write`) | `SLACK_APP_TOKEN` |
-| `xoxb-...` | **Install App** → Install to Workspace → Allow | `SLACK_BOT_TOKEN` |
-| LLM 키 | OpenAI 호환 엔드포인트 API 키 | `LLM_API_KEY` |
-| LLM 주소 | 엔드포인트 base URL | `LLM_BASE_URL` |
-| 모델 id | 서빙 모델 식별자 | `MODEL` |
-| GitHub org | 검색 대상 org | `GITHUB_ORG` |
+| Slack 토큰 | `xapp-…` | Basic Information → App-Level Tokens (`connections:write`) |
+| | `xoxb-…` | Install App → Install to Workspace |
+| LLM | base URL · API key · model id | OpenAI 호환 엔드포인트 |
+| GitHub | org · PAT | read-only fine-grained PAT 권장 |
+| 페르소나 | 시스템 프롬프트 (선택) | 비우면 기본값 |
 
-### 4. 봇 초대 + 실행
+Slack 앱 자체는 위저드 스텝0의 manifest를 [api.slack.com/apps](https://api.slack.com/apps)에 붙여넣어 1회 생성합니다(프로그래매틱 생성 불가 — config token이 수동 발급이라 의도적으로 가이드 처리).
+
+"봇 생성"을 누르면 config가 저장되고 워커가 기동됩니다. 채널에서 `/invite @봇` 후 멘션하세요.
+
+## 개발
 
 ```bash
-# Slack 채널에서: /invite @봇
-make run
+uv run pytest             # 백엔드 19 tests
+cd frontend && pnpm exec tsc --noEmit
 ```
 
-채널에서 `@봇 useAuth 어디서 쓰여?` 처럼 멘션.
+## 로드맵
 
-## 데모 시나리오 (멀티플레이어)
-
-1. A: `@봇 토큰 만료 관련 코드 어디 있어?`
-2. 봇: 코드 검색 결과 응답
-3. B(다른 사람): 같은 스레드에 `@봇 그 파일의 최근 이슈도 보여줘`
-4. 봇: 앞 맥락 이어받아 응답 → "이어받기" 시연
-
-## 다음 단계 (로드맵)
-
-- [ ] 스트리밍 응답 (현재 동기 — reasoning 모델은 지연 큼)
+- [x] 웹 위저드 봇 생성 + lifecycle (생성/중지/재기동/상태)
+- [ ] tool registry (builtin/RAG/MCP 통합 확장점)
 - [ ] 문서 RAG 도구 (임베딩 + 벡터스토어)
-- [ ] 채널별 도구 화이트리스트 + 토큰 한도
-- [ ] 감사 로그 영속화
-- [ ] 쓰기 도구(이슈 코멘트·초안 PR) + 승인 게이트
-- [ ] 앰비언트(능동 보고)
+- [ ] MCP 연동 (외부 도구)
+- [ ] 채널별 도구 화이트리스트 + 비용/rate 한도
+- [ ] 스트리밍 응답 · 감사 로그 영속화
 
-## 한계 (정직하게)
+## 한계
 
-- 모델 품질에 비례 — 단순~중간 작업 OK, 복잡한 코딩은 상위 모델 필요
-- 도구 = 읽기 전용 (의도적 — 안전)
-- 세션 = 인메모리 + Slack 스레드 (재시작 시 진행 중 상태 소실)
+- 로컬 단일 머신·단일 봇 슬롯 전용.
+- 도구 = 읽기 전용(의도적). 모델 품질에 비례.
+- 워커 프로세스 종료 시 봇 중단 — 상태 표시 + 수동 재기동 제공.
 
 ## 라이선스
 
